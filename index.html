@@ -2843,7 +2843,7 @@ let scene='load',best=+(()=>{try{return localStorage.mr_best}catch(e){}})()||0,t
 const UI={deadT:0,race:null,msg:'',msgT:0,msel:null,tab:'buy',page:0}; // estado só da interface
 const T_=new Image();T_.src=window.ASSETS?ASSETS.titulo:'assets/ui/titulo.png';
 if(window.ASSETS&&ASSETS.sheets){ // página única: poucas folhas; cada sprite vira um canvas recortado (oh = altura original, usada por drawGuard)
- const gs=Object.keys(ASSETS.sheets),SH={};let n=0;gs.forEach(g=>{const i=new Image();i.onload=()=>{if(++n<gs.length)return;
+ const gs=Object.keys(ASSETS.sheets),SH={};let n=0;UI.ld=[0,gs.length];gs.forEach(g=>{const i=new Image();i.onerror=()=>{UI.ldErr=(UI.ldErr||0)+1;i.onload()};i.onload=()=>{UI.ld[0]=++n;if(n<gs.length)return;
   for(const[k,[sg,x,y,w,h,oh]]of Object.entries(ASSETS.index)){const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(SH[sg],x,y,w,h,0,0,w,h);c.oh=oh;IM[k]=c}scene='title'};i.src=ASSETS.sheets[g];SH[g]=i})}
 else fetch('assets/atlas.json').then(r=>r.json()).then(a=>{const ks=Object.keys(a);let n=0; // PWA: PNGs soltos
  ks.forEach(k=>{const i=new Image(),ui=/^(art|frame|sala|mini)_/.test(k);i.src='assets/'+(ui?'ui/':'sprites/')+k+'.png';
@@ -2965,7 +2965,7 @@ function pumpEvents(){for(const e of Core.events()){
  if(e.t==='over'){UI.deadT=0;best=Math.max(best,e.score);try{localStorage.mr_best=best}catch(_){}}
  else onEvent(e)}}
 function drawScene(){
-  if(scene==='chars')drawChars();else if(scene==='mundos')drawMundos();else if(scene==='novomundo')drawNovoMundo();else if(scene==='load')txt('Carregando...',VW/2,VH/2,18,'#fff','center');
+  if(scene==='chars')drawChars();else if(scene==='mundos')drawMundos();else if(scene==='novomundo')drawNovoMundo();else if(scene==='load'){txt('Carregando'+(UI.ld?' '+Math.round(UI.ld[0]/UI.ld[1]*100)+'%':'...'),VW/2,VH/2,18,'#fff','center');if(UI.ldErr)txt(UI.ldErr+' imagem(ns) com erro',VW/2,VH/2+30,12,'#f88','center')}
  else if(scene==='race')drawRace();else if(scene==='class')drawClass();
  else if(scene==='title'){if(T_.width)cx.drawImage(T_,0,150,VW,243);
   txt('Modo normal',VW/2,TB0-28,11,'#aab','center');for(const[id,s,y]of titleBtns()){const c=id==='sala'?'#9dff8a':id==='cont'?'#ffd34d':id==='hist'?'#7fd8ff':'#e8c26a';cx.fillStyle=id==='sala'?'#2e4a2a':id==='hist'?'#1e3a4a':'#3a2a40';cx.fillRect(VW/2-140,y-23,280,46);cx.strokeStyle=c;cx.lineWidth=2;cx.strokeRect(VW/2-140,y-23,280,46);txt(s,VW/2,y+6,id==='cont'?16:18,c,'center')}
@@ -2973,7 +2973,8 @@ function drawScene(){
  else if(scene==='code'){if(T_.width)cx.drawImage(T_,0,60,VW,243)}
 }
 // erro num quadro não pode parar o jogo: o próximo quadro já está pedido e o erro é contado em UI.err
-function frame(ts){requestAnimationFrame(frame);try{frame0(ts)}catch(e){UI.err=(UI.err||0)+1;if(UI.err<4)console.error(e)}}
+function frame(ts){requestAnimationFrame(frame);try{frame0(ts)}catch(e){UI.err=(UI.err||0)+1;UI.errMsg=String(e&&e.message||e).slice(0,70);if(UI.err<4)console.error(e)}if(UI.errMsg&&scene!=='play')try{txt('Erro: '+UI.errMsg,VW/2,VH-12,10,'#f88','center')}catch(e){}}
+addEventListener('error',e=>{UI.errMsg=String(e.message||'erro').slice(0,70)});
 function frame0(ts){if(typeof watchMode==='function')watchMode();if(typeof musTick==='function')try{musTick()}catch(e){}const dt=Math.min(.05,(ts-last)/1000||0);last=ts;if(typeof barkTick==='function')try{barkTick(dt)}catch(e){}tt+=dt;UI.msgT-=dt;cx.imageSmoothingEnabled=false;cx.fillStyle='#120d14';cx.fillRect(0,0,VW,VH);
  if(scene!=='play')panel('s:'+scene,drawScene,scene!=='race'&&scene!=='class'&&scene!=='chars');
  else{const playing=G.mode==='play';if(playing)sendCommands();Core.step(typeof hitStop==='function'?hitStop(dt):dt);pumpEvents();if(typeof netTick!=='undefined')netTick(dt);if(playing)tickVisual(dt);if((UI.svT-=dt)<=0){UI.svT=10;writeSave();UI.save=readSave()}
